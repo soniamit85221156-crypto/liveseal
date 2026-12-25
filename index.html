@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F7F9" id="ls-theme-color">
+  <meta name="description" content="LiveSeal — Tamper-evident live video proof">
+  <title>LiveSeal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Cpath d='M16 5.5L8.5 8.8v6.1c0 5.1 3.2 9.6 7.5 11.1 4.3-1.5 7.5-6 7.5-11.1V8.8L16 5.5z' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12.4 16.2l2.4 2.4 4.9-5.1' fill='none' stroke='%2334D399' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <!-- Critical inline splash styles: prevents any blank black flash before styles.css paints -->
+  <style>
+    html,body{margin:0;padding:0;background:#F6F7F9;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari","Noto Sans",sans-serif;}
+    html[data-theme="dark"],html[data-theme="dark"] body{background:#0E1116;color:#F3F5F8;}
+    #ls-splash{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F6F7F9;color:#111827;transition:opacity .22s ease,visibility .22s ease;}
+    html[data-theme="dark"] #ls-splash{background:#0E1116;color:#F3F5F8;}
+    #ls-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none;}
+    .ls-splash-mark{width:48px;height:48px;border-radius:12px;background:#111827;color:#FFFFFF;display:flex;align-items:center;justify-content:center;}
+    html[data-theme="dark"] .ls-splash-mark{background:#F3F5F8;color:#0E1116;}
+    .ls-splash-title{font-size:20px;font-weight:700;letter-spacing:-0.02em;}
+    .ls-splash-bar{width:132px;height:3px;border-radius:99px;background:rgba(17,24,39,.12);overflow:hidden;}
+    html[data-theme="dark"] .ls-splash-bar{background:rgba(243,245,248,.16);}
+    .ls-splash-bar-fill{width:45%;height:100%;background:#0D8A55;border-radius:99px;animation:lsSplashSlide 1.1s ease-in-out infinite;}
+    .ls-splash-text{font-size:13px;color:#4B5563;}
+    html[data-theme="dark"] .ls-splash-text{color:#A1AAB8;}
+    @keyframes lsSplashSlide{0%{transform:translateX(-110%);}100%{transform:translateX(260%);}}
+  </style>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Instant Startup Splash (zero blank screen) -->
+  <div id="ls-splash" role="status" aria-live="polite">
+    <div class="ls-splash-mark" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l7 3v5.5c0 4.6-2.9 8.6-7 9.9-4.1-1.3-7-5.3-7-9.9V6l7-3z"></path>
+        <path d="M9 12.2l2 2 4.2-4.4"></path>
+      </svg>
+    </div>
+    <div class="ls-splash-title" data-i18n="app.name">LiveSeal</div>
+    <div class="ls-splash-bar" aria-hidden="true"><div class="ls-splash-bar-fill"></div></div>
+    <div class="ls-splash-text" data-i18n="app.loading">LiveSeal तैयार हो रहा है...</div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="ls-app" class="ls-app">
+    <!-- Persistent Top Header (non-truncating on 360px, permanent top-right Voice Guide pill) -->
+    <header id="ls-header" class="ls-header">
+      <div class="ls-header-inner">
+        <div class="ls-header-left">
+          <button type="button" id="ls-brand-btn" class="ls-brand-btn">
+            <span class="ls-brand-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v5.5c0 4.6-2.9 8.6-7 9.9-4.1-1.3-7-5.3-7-9.9V6l7-3z"></path>
+                <path d="M9 12.2l2 2 4.2-4.4"></path>
+              </svg>
+            </span>
+            <span class="ls-brand-name" data-i18n="app.name">LiveSeal</span>
+          </button>
+          <span id="ls-conn-pill" class="ls-conn-pill is-online" role="status">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+              <line x1="12" y1="20" x2="12.01" y2="20"></line>
+            </svg>
+            <span id="ls-conn-label" data-i18n="conn.online">ऑनलाइन</span>
+          </span>
+        </div>
+
+        <div class="ls-header-right">
+          <!-- Permanent Personal Voice Guide Pill (locked at top-right across all screens) -->
+          <button type="button" id="ls-voice-pill" class="ls-voice-pill" aria-pressed="true" data-i18n-aria="aria.voice_toggle">
+            <span class="ls-voice-icon" aria-hidden="true">
+              <svg class="ls-icon-speaker" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg class="ls-icon-muted" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </span>
+            <span class="ls-voice-wave" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span id="ls-voice-pill-label" class="ls-voice-pill-label" data-i18n="voice.pill_ready">वॉइस गाइड</span>
+          </button>
+
+          <button type="button" id="ls-settings-btn" class="ls-icon-btn" data-i18n-aria="aria.open_settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top Safe Toast Region (never overlaps Share Preview card or bottom controls) -->
+    <div id="ls-toast-region" class="ls-toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Slim Voice Guide Live Subtitle Strip (non-intrusive, never takes 25% of screen) -->
+    <div id="ls-voice-strip" class="ls-voice-strip" hidden>
+      <div class="ls-voice-strip-inner">
+        <div class="ls-voice-strip-body">
+          <p id="ls-voice-caption" class="ls-voice-caption"></p>
+          <div id="ls-voice-hint-row" class="ls-voice-hint-row" hidden>
+            <button type="button" id="ls-voice-hint-btn" class="ls-link-btn" data-i18n="voice.mute_hint_2x">हमेशा के लिए आवाज़ बंद करनी है? सेटिंग्स खोलें।</button>
+          </div>
+        </div>
+        <div class="ls-voice-strip-actions">
+          <button type="button" id="ls-voice-replay-btn" class="ls-mini-btn" data-i18n="voice.replay_btn">फिर से सुनो</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="ls-main" class="ls-main">
+      <!-- ==================== VIEW 1: HOME ==================== -->
+      <section id="view-home" class="ls-view" data-view="home">
+        <!-- Interrupted Draft Recovery Banner -->
+        <div id="ls-home-draft-banner" class="ls-banner ls-banner-amber" hidden>
+          <div class="ls-banner-content">
+            <strong data-i18n="home.draft_banner_title">पिछली रिकॉर्डिंग बीच में रुक गई थी</strong>
+            <p data-i18n="home.draft_banner_desc">अधूरी क्लिप पर मोहर नहीं लगती। कृपया नया लाइव वीडियो बनाएँ।</p>
+          </div>
+          <button type="button" id="ls-home-draft-dismiss" class="ls-mini-btn" data-i18n="home.draft_dismiss">संदेश हटाएँ</button>
+        </div>
+
+        <!-- Create Live Proof Card (compact so categories + mode + CTA fit mobile first screen) -->
+        <div class="ls-card ls-create-card">
+          <div class="ls-card-head">
+            <h1 class="ls-page-title" data-i18n="home.title">नया लाइव सबूत बनाएँ</h1>
+            <p class="ls-muted-sm" data-i18n="home.category_label">आप किस चीज़ का सबूत बना रहे हैं?</p>
+          </div>
+
+          <!-- 7 Equal-Height Universal Category Cards (3-col + clean full-width 7th row) -->
+          <div id="ls-home-cat-grid" class="ls-cat-grid" role="radiogroup">
+            <button type="button" class="ls-cat-btn is-selected" data-cat="item" role="radio" aria-checked="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              <span data-i18n="cat.item">सामान</span>
+            </button>
+            <button type="button" class="ls-cat-btn" data-cat="parcel" role="radio" aria-checked="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 9.4l-9-5.19"></path><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><line x1="12" y1="22" x2="12" y2="12"></line></svg>
+              <span data-i18n="cat.parcel">पार्सल</span>
+            </button>
+            <button type="button" class="ls-cat-btn" data-cat="room" role="radio" aria-checked="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              <span data-i18n="cat.room">कमरा</span>
+            </button>
+            <button type="button" class="ls-cat-btn" data-cat="vehicle" role="radio" aria-checked="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path><circle cx="6.5" cy="16.5" r="2.5"></circle><circle cx="16.5" cy="16.5" r="2.5"></circle></svg>
+              <span data-i18n="cat.vehicle">गाड़ी</span>
+            </button>
+            <button type="button" class="ls-cat-btn" data-cat="docs" role="radio" aria-checked="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              <span data-i18n="cat.docs">कागज़ात</span>
+            </button>
+            <button type="button" class="ls-cat-btn" data-cat="work" role="radio" aria-checked="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+              <span data-i18n="cat.work">काम</span>
+            </button>
+            <button type="button" class="ls-cat-btn ls-cat-other" data-cat="other" role="radio" aria-checked="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><line x1="8" y1="12" x2="16" y2="12"></line><line x1="12" y1="8" x2="12" y2="16"></line></svg>
+              <span data-i18n="cat.other">अन्य</span>
+            </button>
+          </div>
+
+          <!-- Contextual Category Advice (phone-screen tip ONLY when toggle is ON) -->
+          <div id="ls-home-cat-tip" class="ls-info-strip" data-i18n="cat.tip.item">साफ़ रोशनी में चारों तरफ़ और ज़रूरी हिस्से धीरे घुमाकर दिखाएँ।</div>
+
+          <!-- Optional Short Title + Own Screen Toggle -->
+          <div class="ls-field-row">
+            <label for="ls-home-custom-title" class="ls-sr-only" data-i18n="home.custom_title_label">छोटा नाम (वैकल्पिक)</label>
+            <input type="text" id="ls-home-custom-title" class="ls-input" maxlength="60" autocomplete="off" data-i18n-placeholder="home.custom_title_placeholder" placeholder="जैसे: ऑर्डर बॉक्स, किराया कमरा...">
+          </div>
+
+          <div id="ls-home-own-screen-row" class="ls-toggle-inline">
+            <label for="ls-home-own-screen-toggle" class="ls-toggle-label" data-i18n="cat.own_screen_toggle">इसी फ़ोन की स्क्रीन दिखानी है?</label>
+            <input type="checkbox" id="ls-home-own-screen-toggle" class="ls-switch">
+          </div>
+
+          <!-- Recording Mode Segmented Control -->
+          <div class="ls-field-group">
+            <div class="ls-field-label" data-i18n="home.mode_label">रिकॉर्डिंग का तरीका</div>
+            <div id="ls-home-mode-toggle" class="ls-segmented" role="radiogroup">
+              <button type="button" class="ls-seg-btn is-active" data-mode="quick" role="radio" aria-checked="true" data-i18n="mode.quick_short">15 सेकंड झटपट</button>
+              <button type="button" class="ls-seg-btn" data-mode="guided" role="radio" aria-checked="false" data-i18n="mode.guided_short">60 सेकंड गाइडेड</button>
+            </div>
+          </div>
+
+          <!-- Optional Guided Steps (hidden in Quick mode) -->
+          <div id="ls-home-guided-box" class="ls-field-group" hidden>
+            <div class="ls-field-label" data-i18n="home.guided_steps_label">गाइडेड स्टेप चुनें (अधिकतम 5)</div>
+            <div id="ls-home-steps-grid" class="ls-chip-wrap">
+              <button type="button" class="ls-chip" data-step="all_sides" data-i18n="step.all_sides">चारों तरफ़ दिखाएँ</button>
+              <button type="button" class="ls-chip" data-step="seal_condition" data-i18n="step.seal_condition">सील और हालत दिखाएँ</button>
+              <button type="button" class="ls-chip" data-step="working_test" data-i18n="step.working_test">चालू करके दिखाएँ</button>
+              <button type="button" class="ls-chip" data-step="label_id" data-i18n="step.label_id">लेबल / सीरियल नंबर</button>
+              <button type="button" class="ls-chip" data-step="final_handover" data-i18n="step.final_handover">अंतिम हैंडओवर</button>
+            </div>
+          </div>
+
+          <!-- Primary CTA -->
+          <button type="button" id="ls-home-start-btn" class="ls-btn ls-btn-primary ls-btn-lg ls-btn-full">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span data-i18n="home.start_cta">लाइव वीडियो शुरू करें</span>
+          </button>
+        </div>
+
+        <!-- Recent Proofs List & Compare Action -->
+        <div class="ls-section">
+          <div class="ls-section-head">
+            <h2 class="ls-section-title" data-i18n="home.recent_title">हाल के सबूत</h2>
+            <span id="ls-home-recent-count" class="ls-count-pill">0</span>
+          </div>
+
+          <div id="ls-home-recent-empty" class="ls-empty-card" data-i18n="home.recent_empty">अभी कोई सबूत सेव नहीं है। ऊपर से पहला लाइव वीडियो बनाएँ।</div>
+          <div id="ls-home-recent-list" class="ls-list-stack"></div>
+
+          <div class="ls-compare-bar">
+            <button type="button" id="ls-home-compare-btn" class="ls-btn ls-btn-secondary ls-btn-full" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+              <span data-i18n="home.compare_btn">पहले और बाद की तुलना करें</span>
+            </button>
+            <p id="ls-home-compare-hint" class="ls-helper-text" data-i18n="home.compare_need_two">तुलना करने के लिए कम से कम 2 अनलॉक वीडियो ज़रूरी हैं।</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: RESULT CARD ==================== -->
+      <section id="view-result" class="ls-view" data-view="result" hidden>
+        <!-- Subview Header with Back Button + Single-Line Match Code + Non-Overlapping Stamp -->
+        <div class="ls-subview-bar">
+          <button type="button" id="ls-result-back" class="ls-back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span data-i18n="action.back">वापस</span>
+          </button>
+          <div class="ls-subview-meta">
+            <span id="ls-result-match-code" class="ls-code-pill">LS----</span>
+            <span id="ls-result-sealed-badge" class="ls-sealed-pill" hidden data-i18n="result.sealed_stamp">मोहर लग गई</span>
+          </div>
+        </div>
+
+        <!-- Zero-Permission Shield Strip -->
+        <div id="ls-result-shield" class="ls-shield-strip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+          <span data-i18n="result.shield_text">सिर्फ़ देखने का लिंक: कोई परमिशन या लॉगिन नहीं।</span>
+        </div>
+
+        <!-- Single-Source 5-State Verdict Banner -->
+        <div id="ls-result-verdict" class="ls-verdict-card" data-status="live">
+          <div class="ls-verdict-top">
+            <span id="ls-result-status-tag" class="ls-status-pill" data-status="live" data-i18n="status.tag.live">असली लाइव</span>
+            <span id="ls-result-pin-pill" class="ls-pin-pill" hidden data-i18n="pin.enabled_badge">PIN लॉक चालू है</span>
+          </div>
+          <h1 id="ls-result-headline" class="ls-verdict-headline" data-i18n="status.headline.live">यह वीडियो अभी लाइव बना है</h1>
+          <p id="ls-result-explain" class="ls-verdict-explain" data-i18n="status.explain.live"></p>
+        </div>
+
+        <!-- Rock-Solid Video Playback Card (tap on video NEVER pauses; explicit buttons only) -->
+        <div id="ls-result-player-card" class="ls-card ls-player-card">
+          <div id="ls-result-media-stage" class="ls-media-stage">
+            <video id="ls-result-video" class="ls-video-el" playsinline preload="metadata"></video>
+            <img id="ls-result-thumb" class="ls-thumb-el" alt="" hidden>
+            <div id="ls-result-media-empty" class="ls-media-empty" hidden>
+              <strong id="ls-result-media-empty-title" data-i18n="result.expired_title">वीडियो हटा दिया गया — पहचान पर्ची सुरक्षित है</strong>
+              <p id="ls-result-media-empty-desc" data-i18n="result.missing_media">वीडियो फ़ाइल इस डिवाइस पर उपलब्ध नहीं है।</p>
+            </div>
+          </div>
+
+          <div class="ls-player-controls">
+            <button type="button" id="ls-result-play-btn" class="ls-btn ls-btn-primary ls-btn-sm">
+              <span id="ls-result-play-label" data-i18n="result.play">चलाएँ</span>
+            </button>
+            <div id="ls-result-progress-track" class="ls-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="aria.video_timeline">
+              <div id="ls-result-progress-fill" class="ls-progress-fill"></div>
+            </div>
+            <span id="ls-result-time" class="ls-time-mono">0:00 / 0:00</span>
+          </div>
+
+          <!-- Horizontal Milestone Timeline Bar (Step pills ONLY when guided steps exist) -->
+          <div id="ls-result-timeline-wrap" class="ls-timeline-wrap">
+            <div class="ls-field-label" data-i18n="result.timeline_title">वीडियो टाइमलाइन</div>
+            <div id="ls-result-timeline-list" class="ls-timeline-bar"></div>
+          </div>
+        </div>
+
+        <!-- Proof Title & Honest No-Edit Note -->
+        <div class="ls-card ls-meta-card">
+          <div class="ls-meta-head">
+            <div>
+              <h2 id="ls-result-title" class="ls-card-title"></h2>
+              <p id="ls-result-submeta" class="ls-muted-sm"></p>
+            </div>
+            <button type="button" id="ls-result-rename-btn" class="ls-mini-btn" data-i18n="result.edit_title_btn">नाम बदलें</button>
+          </div>
+          <p class="ls-helper-text" data-i18n="result.no_edit_note">लॉक हो चुके वीडियो में कोई एडिट नहीं हो सकता। गलती सुधारने के लिए नया वीडियो बनाएँ।</p>
+        </div>
+
+        <!-- Buyer 2-Second Hold Decision Box (HIDDEN on normal view-only links; Buyer Key ONLY!) -->
+        <div id="ls-buyer-decision-box" class="ls-card ls-decision-card" hidden>
+          <h2 class="ls-card-title" data-i18n="decision.section_title">माँगने वाले का फ़ैसला (निजी चाबी)</h2>
+          <p class="ls-muted-sm" data-i18n="decision.hold_hint">पक्का करने के लिए बटन को 2 सेकंड तक दबाकर रखें। एक बार लॉक होने के बाद यह नहीं बदलेगा।</p>
+          <div class="ls-hold-grid">
+            <button type="button" id="ls-btn-hold-approve" class="ls-hold-btn ls-hold-approve">
+              <span class="ls-hold-fill" aria-hidden="true"></span>
+              <span class="ls-hold-text" data-i18n="decision.approved">सब ठीक है</span>
+            </button>
+            <button type="button" id="ls-btn-hold-rerecord" class="ls-hold-btn ls-hold-rerecord">
+              <span class="ls-hold-fill" aria-hidden="true"></span>
+              <span class="ls-hold-text" data-i18n="decision.reRecord">दोबारा वीडियो माँगें</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Permanently Locked Decision Summary (visible when status === 'decided') -->
+        <div id="ls-decision-locked-box" class="ls-banner ls-banner-blue" hidden>
+          <div class="ls-banner-content">
+            <strong id="ls-decision-locked-text"></strong>
+            <p data-i18n="decision.need_new_request">नई जाँच के लिए नया रिक्वेस्ट लिंक बनाएँ।</p>
+          </div>
+        </div>
+
+        <!-- Proof Action Grid -->
+        <div class="ls-action-grid">
+          <button type="button" id="ls-result-btn-share" class="ls-btn ls-btn-primary">
+            <span data-i18n="result.btn_share_pin">शेयर और PIN</span>
+          </button>
+          <button type="button" id="ls-result-btn-report" class="ls-btn ls-btn-secondary">
+            <span data-i18n="result.btn_report_qr">रिपोर्ट और QR</span>
+          </button>
+          <button type="button" id="ls-result-btn-zoom" class="ls-btn ls-btn-secondary">
+            <span data-i18n="result.btn_zoom">ज़ूम जाँच</span>
+          </button>
+          <button type="button" id="ls-result-btn-folder" class="ls-btn ls-btn-secondary">
+            <span data-i18n="result.btn_add_folder">फ़ोल्डर में जोड़ें</span>
+          </button>
+        </div>
+
+        <!-- Inspection Details Accordion -->
+        <details id="ls-inspect-accordion" class="ls-card ls-accordion">
+          <summary class="ls-accordion-summary">
+            <span data-i18n="inspect.title">पूरी जाँच रिपोर्ट देखें</span>
+            <svg class="ls-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </summary>
+          <div class="ls-accordion-body">
+            <dl id="ls-inspect-list" class="ls-kv-list"></dl>
+            <div class="ls-chunks-block">
+              <div class="ls-field-label" data-i18n="inspect.chunks_title">वीडियो के हिस्से (बिना कट जाँच)</div>
+              <ul id="ls-inspect-chunks" class="ls-chunk-list"></ul>
+            </div>
+          </div>
+        </details>
+
+        <div class="ls-danger-row">
+          <button type="button" id="ls-result-delete-btn" class="ls-btn ls-btn-danger-ghost" data-i18n="result.delete_proof_btn">यह सबूत हटाएँ</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: REQUEST PROOF ==================== -->
+      <section id="view-request" class="ls-view" data-view="request" hidden>
+        <div class="ls-view-head">
+          <h1 class="ls-page-title" data-i18n="req.title">लाइव सबूत माँगें</h1>
+          <p class="ls-muted-sm" data-i18n="req.subtitle">दो अलग लिंक बनेंगे: पहला वीडियो बनाने वाले के लिए, दूसरा आपकी निजी मंज़ूरी चाबी।</p>
+        </div>
+
+        <div id="ls-req-form-card" class="ls-card ls-stack-md">
+          <div class="ls-field-group">
+            <div class="ls-field-label" data-i18n="home.category_label">आप किस चीज़ का सबूत बना रहे हैं?</div>
+            <div id="ls-req-cat-grid" class="ls-chip-wrap" role="radiogroup">
+              <button type="button" class="ls-chip is-selected" data-cat="item" data-i18n="cat.item">सामान</button>
+              <button type="button" class="ls-chip" data-cat="parcel" data-i18n="cat.parcel">पार्सल</button>
+              <button type="button" class="ls-chip" data-cat="room" data-i18n="cat.room">कमरा</button>
+              <button type="button" class="ls-chip" data-cat="vehicle" data-i18n="cat.vehicle">गाड़ी</button>
+              <button type="button" class="ls-chip" data-cat="docs" data-i18n="cat.docs">कागज़ात</button>
+              <button type="button" class="ls-chip" data-cat="work" data-i18n="cat.work">काम</button>
+              <button type="button" class="ls-chip" data-cat="other" data-i18n="cat.other">अन्य</button>
+            </div>
+          </div>
+
+          <div class="ls-field-group">
+            <label for="ls-req-custom-title" class="ls-field-label" data-i18n="home.custom_title_label">छोटा नाम (वैकल्पिक)</label>
+            <input type="text" id="ls-req-custom-title" class="ls-input" maxlength="60" autocomplete="off" data-i18n-placeholder="home.custom_title_placeholder">
+          </div>
+
+          <div class="ls-field-group">
+            <div class="ls-field-label" data-i18n="req.steps_label">सामने वाले को क्या-क्या दिखाना है? (चेकलिस्ट)</div>
+            <div id="ls-req-steps-grid" class="ls-chip-wrap">
+              <button type="button" class="ls-chip" data-step="all_sides" data-i18n="step.all_sides">चारों तरफ़ दिखाएँ</button>
+              <button type="button" class="ls-chip" data-step="seal_condition" data-i18n="step.seal_condition">सील और हालत दिखाएँ</button>
+              <button type="button" class="ls-chip" data-step="working_test" data-i18n="step.working_test">चालू करके दिखाएँ</button>
+              <button type="button" class="ls-chip" data-step="label_id" data-i18n="step.label_id">लेबल / सीरियल नंबर</button>
+              <button type="button" class="ls-chip" data-step="final_handover" data-i18n="step.final_handover">अंतिम हैंडओवर</button>
+            </div>
+            <div class="ls-inline-input">
+              <input type="text" id="ls-req-custom-step-input" class="ls-input" maxlength="60" autocomplete="off" data-i18n-placeholder="req.custom_step_placeholder">
+              <button type="button" id="ls-req-add-step-btn" class="ls-btn ls-btn-secondary ls-btn-sm" data-i18n="req.add_step_btn">स्टेप जोड़ें</button>
+            </div>
+            <div id="ls-req-custom-steps-list" class="ls-chip-wrap"></div>
+          </div>
+
+          <div class="ls-field-group">
+            <label for="ls-req-note" class="ls-field-label" data-i18n="req.note_label">अतिरिक्त निर्देश (वैकल्पिक)</label>
+            <textarea id="ls-req-note" class="ls-textarea" rows="2" maxlength="240" data-i18n-placeholder="req.note_placeholder"></textarea>
+            <div id="ls-req-sensitive-warn" class="ls-banner ls-banner-red" hidden>
+              <div class="ls-banner-content"><p id="ls-req-sensitive-text"></p></div>
+            </div>
+          </div>
+
+          <div class="ls-field-group">
+            <div class="ls-field-label" data-i18n="req.retention_days_label">वीडियो कितने दिन रहे?</div>
+            <div id="ls-req-days-group" class="ls-segmented" role="radiogroup">
+              <button type="button" class="ls-seg-btn is-active" data-days="7" data-i18n="retention.days_label" data-i18n-vars='{"days":7}'>7 दिन</button>
+              <button type="button" class="ls-seg-btn" data-days="14" data-i18n="retention.days_label" data-i18n-vars='{"days":14}'>14 दिन</button>
+              <button type="button" class="ls-seg-btn" data-days="30" data-i18n="retention.days_label" data-i18n-vars='{"days":30}'>30 दिन</button>
+            </div>
+          </div>
+
+          <div class="ls-field-group">
+            <div class="ls-field-label" data-i18n="req.max_views_label">अधिकतम कितनी बार दिखे?</div>
+            <div id="ls-req-views-group" class="ls-segmented" role="radiogroup">
+              <button type="button" class="ls-seg-btn is-active" data-views="" data-i18n="retention.views_unlimited">असीमित बार</button>
+              <button type="button" class="ls-seg-btn" data-views="2" data-i18n="retention.views_count" data-i18n-vars='{"count":2}'>2 बार देखने तक</button>
+              <button type="button" class="ls-seg-btn" data-views="5" data-i18n="retention.views_count" data-i18n-vars='{"count":5}'>5 बार देखने तक</button>
+            </div>
+            <p class="ls-helper-text">
+              <span data-i18n="retention.dual_rule">जो पहले ख़त्म हो, वीडियो तब हट जाएगा।</span>
+              <span data-i18n="retention.locked_by_request">माँगने वाले द्वारा तय — भेजने वाला इसे कम नहीं कर सकता।</span>
+            </p>
+          </div>
+
+          <div class="ls-field-group">
+            <label for="ls-req-pin" class="ls-field-label" data-i18n="req.optional_pin_label">आने वाले वीडियो पर 6-अंक PIN (वैकल्पिक)</label>
+            <input type="password" id="ls-req-pin" class="ls-input ls-input-mono" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" data-i18n-placeholder="pin.input_placeholder">
+            <p id="ls-req-pin-err" class="ls-field-error" hidden></p>
+          </div>
+
+          <button type="button" id="ls-req-create-btn" class="ls-btn ls-btn-primary ls-btn-lg ls-btn-full" data-i18n="req.create_btn">2 अलग लिंक बनाएँ</button>
+        </div>
+
+        <!-- Generated 2 Separate Links Result Card -->
+        <div id="ls-req-generated-card" class="ls-card ls-generated-card" hidden>
+          <div class="ls-card-head">
+            <h2 class="ls-card-title" data-i18n="req.generated_title">दोनों अलग लिंक तैयार हैं</h2>
+            <span id="ls-req-gen-code" class="ls-code-pill">LS----</span>
+          </div>
+
+          <div class="ls-link-box">
+            <strong data-i18n="req.sender_link_title">1. भेजने वाले का रिकॉर्डिंग लिंक</strong>
+            <p class="ls-muted-sm" data-i18n="req.sender_link_hint"></p>
+            <input type="text" id="ls-req-sender-url" class="ls-input ls-input-mono" readonly>
+            <div class="ls-btn-row">
+              <button type="button" id="ls-req-copy-sender" class="ls-btn ls-btn-secondary ls-btn-sm" data-i18n="share.copy_link">लिंक कॉपी करें</button>
+              <button type="button" id="ls-req-open-sender" class="ls-btn ls-btn-primary ls-btn-sm" data-i18n="req.open_sender_test">टेस्ट के लिए अभी खोलें</button>
+            </div>
+          </div>
+
+          <div class="ls-link-box ls-link-box-private">
+            <strong data-i18n="req.buyer_link_title">2. आपकी निजी चाबी लिंक (किसी को न भेजें!)</strong>
+            <p class="ls-muted-sm" data-i18n="req.buyer_link_hint"></p>
+            <input type="text" id="ls-req-buyer-url" class="ls-input ls-input-mono" readonly>
+            <div class="ls-btn-row">
+              <button type="button" id="ls-req-copy-buyer" class="ls-btn ls-btn-secondary ls-btn-sm" data-i18n="share.copy_link">लिंक कॉपी करें</button>
+              <button type="button" id="ls-req-open-buyer" class="ls-btn ls-btn-primary ls-btn-sm" data-i18n="req.open_buyer_view">खरीदार व्यू खोलें</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ls-section">
+          <div class="ls-section-head">
+            <h2 class="ls-section-title" data-i18n="req.recent_title">हाल की रिक्वेस्ट</h2>
+            <span id="ls-req-recent-count" class="ls-count-pill">0</span>
+          </div>
+          <div id="ls-req-recent-empty" class="ls-empty-card" data-i18n="req.recent_empty">अभी कोई रिक्वेस्ट लिंक नहीं बनाया गया है।</div>
+          <div id="ls-req-recent-list" class="ls-list-stack"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: CASE FOLDERS LIST ==================== -->
+      <section id="view-folders" class="ls-view" data-view="folders" hidden>
+        <div class="ls-view-head ls-view-head-row">
+          <div>
+            <h1 class="ls-page-title" data-i18n="folder.title">केस फ़ोल्डर</h1>
+            <p class="ls-muted-sm" data-i18n="folder.subtitle"></p>
+          </div>
+          <button type="button" id="ls-folder-new-toggle" class="ls-btn ls-btn-primary ls-btn-sm" data-i18n="folder.new_btn">नया फ़ोल्डर बनाएँ</button>
+        </div>
+
+        <div id="ls-folder-create-card" class="ls-card ls-stack-md" hidden>
+          <div class="ls-field-group">
+            <label for="ls-folder-name-input" class="ls-field-label" data-i18n="folder.name_label">फ़ोल्डर का नाम</label>
+            <input type="text" id="ls-folder-name-input" class="ls-input" maxlength="60" autocomplete="off" data-i18n-placeholder="folder.name_placeholder">
+          </div>
+          <div class="ls-field-group">
+            <label for="ls-folder-pin-input" class="ls-field-label" data-i18n="folder.pin_optional">फ़ोल्डर पर 6-अंक PIN (वैकल्पिक)</label>
+            <input type="password" id="ls-folder-pin-input" class="ls-input ls-input-mono" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" data-i18n-placeholder="pin.input_placeholder">
+            <p id="ls-folder-create-err" class="ls-field-error" hidden></p>
+          </div>
+          <div class="ls-btn-row">
+            <button type="button" id="ls-folder-create-save" class="ls-btn ls-btn-primary ls-btn-sm" data-i18n="action.save">सेव करें</button>
+            <button type="button" id="ls-folder-create-cancel" class="ls-btn ls-btn-secondary ls-btn-sm" data-i18n="action.cancel">रद्द करें</button>
+          </div>
+        </div>
+
+        <div id="ls-folders-empty" class="ls-empty-card" data-i18n="folder.empty_list">अभी कोई केस फ़ोल्डर नहीं है।</div>
+        <div id="ls-folders-list" class="ls-list-stack"></div>
+      </section>
+
+      <!-- ==================== VIEW 5: CASE FOLDER DETAIL ==================== -->
+      <section id="view-folder-detail" class="ls-view" data-view="folder-detail" hidden>
+        <div class="ls-subview-bar">
+          <button type="button" id="ls-folder-detail-back" class="ls-back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span data-i18n="action.back">वापस</span>
+          </button>
+          <span id="ls-folder-detail-code" class="ls-code-pill">LS----</span>
+        </div>
+
+        <div class="ls-card ls-stack-sm">
+          <div class="ls-meta-head">
+            <h1 id="ls-folder-detail-name" class="ls-page-title"></h1>
+            <span id="ls-folder-detail-pin-pill" class="ls-pin-pill" hidden data-i18n="pin.enabled_badge">PIN लॉक चालू है</span>
+          </div>
+          <p id="ls-folder-detail-counts" class="ls-folder-counts"></p>
+          <p class="ls-helper-text" data-i18n="folder.two_layer_note"></p>
+          <div class="ls-action-grid">
+            <button type="button" id="ls-folder-detail-add-proof" class="ls-btn ls-btn-primary ls-btn-sm" data-i18n="folder.add_proof_btn">सबूत जोड़ें</button>
+            <button type="button" id="ls-folder-detail-share" class="ls-btn ls-btn-secondary ls-btn-sm" data-i18n="folder.share_3line">फ़ोल्डर 3-लाइन कॉपी</button>
+            <button type="button" id="ls-folder-detail-pin" class="ls-btn ls-btn-secondary ls-btn-sm" data-i18n="pin.section_title">6-अंक PIN सुरक्षा</button>
+            <button type="button" id="ls-folder-detail-delete" class="ls-btn ls-btn-danger-ghost ls-btn-sm" data-i18n="action.delete">हटाएँ</button>
+          </div>
+        </div>
+
+        <div id="ls-folder-detail-empty" class="ls-empty-card" data-i18n="folder.empty_items">इस फ़ोल्डर में अभी कोई सबूत नहीं जोड़ा गया है।</div>
+        <div id="ls-folder-detail-list" class="ls-list-stack"></div>
+      </section>
+
+      <!-- ==================== VIEW 6: CHECK OLD COPY ==================== -->
+      <section id="view-check" class="ls-view" data-view="check" hidden>
+        <div class="ls-view-head">
+          <h1 class="ls-page-title" data-i18n="check.title">पुरानी कॉपी जाँचें</h1>
+          <p class="ls-muted-sm" data-i18n="check.subtitle"></p>
+        </div>
+
+        <div id="ls-check-dropzone" class="ls-card ls-dropzone">
+          <div class="ls-dropzone-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polygon points="10 12 15 15 10 18 10 12"></polygon></svg>
+          </div>
+          <input type="file" id="ls-check-file-input" class="ls-sr-only" accept="video/*">
+          <label for="ls-check-file-input" class="ls-btn ls-btn-primary" data-i18n="check.pick_file">फ़ोन वाला वीडियो चुनें</label>
+        </div>
+
+        <div id="ls-check-result-card" class="ls-card ls-stack-sm" hidden>
+          <div id="ls-check-loading" class="ls-muted-sm" hidden data-i18n="check.computing">वीडियो की SHA-256 पहचान निकल रही है...</div>
+          <div id="ls-check-verdict" class="ls-banner" hidden>
+            <div class="ls-banner-content"><p id="ls-check-verdict-text"></p></div>
+          </div>
+          <dl id="ls-check-meta" class="ls-kv-list" hidden>
+            <div class="ls-kv-row"><dt data-i18n="check.file_size">फ़ाइल साइज़</dt><dd id="ls-check-size"></dd></div>
+            <div class="ls-kv-row ls-kv-stack"><dt data-i18n="check.hash_label">वीडियो पहचान कोड (SHA-256)</dt><dd id="ls-check-hash" class="ls-hash-mono"></dd></div>
+          </dl>
+          <button type="button" id="ls-check-open-match" class="ls-btn ls-btn-primary ls-btn-full" hidden data-i18n="action.open">खोलें</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (4 clean tabs, automatically hidden during Camera & Modals) -->
+    <nav id="ls-bottom-nav" class="ls-bottom-nav" aria-label="Main navigation">
+      <button type="button" class="ls-nav-btn is-active" data-nav="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span data-i18n="nav.home">होम</span>
+      </button>
+      <button type="button" class="ls-nav-btn" data-nav="request">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+        <span data-i18n="nav.request">माँगें</span>
+      </button>
+      <button type="button" class="ls-nav-btn" data-nav="folders">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+        <span data-i18n="nav.folders">फ़ोल्डर</span>
+      </button>
+      <button type="button" class="ls-nav-btn" data-nav="check">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+        <span data-i18n="nav.check">जाँच</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== FULL-SCREEN MATTE-DARK CAMERA OVERLAY ==================== -->
+  <div id="ls-camera-overlay" class="ls-cam-overlay" role="dialog" aria-modal="true" hidden>
+    <!-- Matte-dark Camera Header (same height & top-right Voice Guide pill alignment!) -->
+    <div class="ls-cam-topbar">
+      <div class="ls-cam-top-left">
+        <span id="ls-cam-cat-pill" class="ls-cam-pill" data-i18n="cat.item">सामान</span>
+        <span id="ls-cam-1x-pill" class="ls-cam-pill ls-nowrap" data-i18n="cam.lock_1x">1x लॉक</span>
+        <span id="ls-cam-rec-pill" class="ls-cam-pill ls-cam-rec-pill" hidden data-i18n="cam.rec_badge">रिकॉर्डिंग चालू</span>
+        <span id="ls-cam-timer" class="ls-cam-pill ls-time-mono">0:15</span>
+      </div>
+      <div class="ls-cam-top-right">
+        <button type="button" id="ls-cam-voice-pill" class="ls-voice-pill ls-voice-pill-dark" aria-pressed="true" data-i18n-aria="aria.voice_toggle">
+          <span class="ls-voice-icon" aria-hidden="true">
+            <svg class="ls-icon-speaker" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            <svg class="ls-icon-muted" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          </span>
+          <span class="ls-voice-wave" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="ls-cam-voice-label" class="ls-voice-pill-label" data-i18n="voice.pill_ready">वॉइस गाइड</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Matte-dark Voice Caption Strip (never a blinding white box on camera!) -->
+    <div id="ls-cam-voice-strip" class="ls-cam-voice-strip" hidden>
+      <p id="ls-cam-voice-caption" class="ls-cam-voice-caption"></p>
+    </div>
+
+    <!-- Camera Live Viewport (locked consistent aspect stage, zero half-black strips) -->
+    <div id="ls-cam-stage" class="ls-cam-stage">
+      <video id="ls-cam-video" class="ls-cam-media" autoplay playsinline muted></video>
+      <canvas id="ls-cam-canvas" class="ls-cam-media" hidden></canvas>
+      <!-- Optional Soft Light Check screen-edge tint frame (no harsh strobe flash) -->
+      <div id="ls-cam-light-frame" class="ls-light-tint-frame" aria-hidden="true"></div>
+
+      <!-- High-contrast Solid Dark Overlay Pills -->
+      <div class="ls-cam-hud-top">
+        <div id="ls-cam-code-card" class="ls-cam-code-card">
+          <span class="ls-cam-code-k" data-i18n="cam.code_label">कोड</span>
+          <strong id="ls-cam-code-val" class="ls-cam-code-v">----</strong>
+          <span class="ls-cam-code-hint" data-i18n="cam.code_hint"></span>
+        </div>
+        <div id="ls-cam-step-banner" class="ls-cam-step-banner" hidden>
+          <span id="ls-cam-step-text"></span>
+          <button type="button" id="ls-cam-mark-step-btn" class="ls-mini-btn ls-mini-btn-dark"></button>
+        </div>
+      </div>
+
+      <div class="ls-cam-hud-bottom">
+        <div id="ls-cam-front-tag" class="ls-cam-pill" hidden data-i18n="cam.front_tag">फ़्रंट कैमरा (सीधा सेव होगा)</div>
+        <div id="ls-cam-fallback-tag" class="ls-cam-pill" hidden data-i18n="cam.fallback_notice"></div>
+        <div id="ls-cam-privacy-banner" class="ls-cam-privacy-banner" data-i18n="cam.privacy_banner"></div>
+      </div>
+    </div>
+
+    <!-- Ready Check Live Mic Meter + Controls Dock -->
+    <div class="ls-cam-dock">
+      <div id="ls-cam-mic-meter" class="ls-mic-meter is-quiet">
+        <div class="ls-mic-bars" aria-hidden="true">
+          <span class="ls-mic-bar"></span>
+          <span class="ls-mic-bar"></span>
+          <span class="ls-mic-bar"></span>
+          <span class="ls-mic-bar"></span>
+          <span class="ls-mic-bar"></span>
+        </div>
+        <span id="ls-cam-mic-text" class="ls-mic-text" data-i18n="cam.ready_mic_quiet"></span>
+      </div>
+
+      <div class="ls-cam-toggles">
+        <button type="button" id="ls-cam-audio-btn" class="ls-cam-toggle is-on" data-i18n="cam.audio_on">आवाज़: चालू</button>
+        <button type="button" id="ls-cam-light-btn" class="ls-cam-toggle" data-i18n="cam.light_off">लाइट जाँच: बंद</button>
+        <button type="button" id="ls-cam-city-btn" class="ls-cam-toggle" data-i18n="cam.city_off">शहर अनुमान: बंद</button>
+        <button type="button" id="ls-cam-flip-btn" class="ls-cam-toggle" data-i18n="cam.switch_camera">कैमरा बदलें</button>
+        <button type="button" id="ls-cam-gesture-btn" class="ls-cam-toggle" data-i18n="cam.gesture_mode">शोर/मूक मोड (हाथ इशारा)</button>
+      </div>
+
+      <div class="ls-cam-shutter-row">
+        <button type="button" id="ls-cam-cancel-btn" class="ls-cam-side-btn" data-i18n="action.cancel">रद्द करें</button>
+        <button type="button" id="ls-cam-shutter-btn" class="ls-shutter-btn" data-i18n-aria="aria.record_shutter">
+          <span class="ls-shutter-core" aria-hidden="true"></span>
+        </button>
+        <div class="ls-cam-side-spacer">
+          <span id="ls-cam-min-hint" class="ls-cam-min-hint" data-i18n="cam.min_sec_hint">कम से कम 3 सेकंड रिकॉर्ड करें</span>
+        </div>
+      </div>
+
+      <button type="button" id="ls-cam-suspicious-btn" class="ls-btn ls-btn-danger-ghost ls-btn-full" hidden data-i18n="cam.suspicious_btn">यह माँग ग़लत है — बंद करें</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL SHEETS BACKDROP & SHEETS ==================== -->
+  <div id="ls-modal-backdrop" class="ls-modal-backdrop" hidden>
+    <!-- SHEET 1: SETTINGS -->
+    <div id="ls-sheet-settings" class="ls-sheet" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 class="ls-sheet-title" data-i18n="settings.title">सेटिंग्स</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="settings" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <div class="ls-field-group">
+          <div class="ls-field-label" data-i18n="settings.lang_section">भाषा चुनें</div>
+          <div id="ls-set-lang-group" class="ls-segmented" role="radiogroup">
+            <button type="button" class="ls-seg-btn is-active" data-lang="hi">हिंदी</button>
+            <button type="button" class="ls-seg-btn" data-lang="hing">Hinglish</button>
+            <button type="button" class="ls-seg-btn" data-lang="en">English</button>
+          </div>
+        </div>
+
+        <div class="ls-field-group">
+          <div class="ls-field-label" data-i18n="settings.theme_section">रंग थीम</div>
+          <div id="ls-set-theme-group" class="ls-segmented" role="radiogroup">
+            <button type="button" class="ls-seg-btn is-active" data-theme-choice="light" data-i18n="theme.light">सफ़ेद (लाइट)</button>
+            <button type="button" class="ls-seg-btn" data-theme-choice="dark" data-i18n="theme.dark">गहरा (डार्क)</button>
+          </div>
+        </div>
+
+        <div class="ls-divider"></div>
+
+        <div class="ls-stack-sm">
+          <div class="ls-field-label" data-i18n="settings.voice_section">वॉइस गाइड सेटिंग्स</div>
+          <div class="ls-toggle-inline">
+            <label for="ls-set-voice-perm" class="ls-toggle-label" data-i18n="settings.voice_perm_mute">वॉइस गाइड हमेशा बंद रखें</label>
+            <input type="checkbox" id="ls-set-voice-perm" class="ls-switch">
+          </div>
+          <div class="ls-field-group">
+            <div class="ls-field-label" data-i18n="settings.voice_speed">बोलने की गति</div>
+            <div id="ls-set-voice-speed" class="ls-segmented" role="radiogroup">
+              <button type="button" class="ls-seg-btn" data-speed="slow" data-i18n="settings.voice_speed_slow">धीरे</button>
+              <button type="button" class="ls-seg-btn is-active" data-speed="normal" data-i18n="settings.voice_speed_normal">नॉर्मल</button>
+            </div>
+          </div>
+          <div class="ls-toggle-inline">
+            <label for="ls-set-voice-earphone" class="ls-toggle-label" data-i18n="settings.voice_earphone">रिकॉर्डिंग में भी बोलकर बताओ (इयरफ़ोन के साथ)</label>
+            <input type="checkbox" id="ls-set-voice-earphone" class="ls-switch">
+          </div>
+          <div class="ls-toggle-inline">
+            <label for="ls-set-voice-clips" class="ls-toggle-label" data-i18n="settings.voice_clips">रिकॉर्डेड वॉइस क्लिप्स इस्तेमाल करें</label>
+            <input type="checkbox" id="ls-set-voice-clips" class="ls-switch" checked>
+          </div>
+        </div>
+
+        <div class="ls-divider"></div>
+
+        <div class="ls-field-group">
+          <div class="ls-field-label" data-i18n="settings.quality_section">वीडियो क्वालिटी (धीमे नेट के लिए)</div>
+          <div id="ls-set-quality-group" class="ls-segmented" role="radiogroup">
+            <button type="button" class="ls-seg-btn is-active" data-quality="balanced" data-i18n="settings.quality_balanced">संतुलित (बैलेंस्ड)</button>
+            <button type="button" class="ls-seg-btn" data-quality="light" data-i18n="settings.quality_light">हल्की (सस्ते फ़ोन / धीमा नेट)</button>
+          </div>
+        </div>
+
+        <div class="ls-card ls-inset-card ls-stack-xs">
+          <div class="ls-field-label" data-i18n="settings.storage_section">फ़ोन मेमोरी स्थिति</div>
+          <div class="ls-meter-bar"><div id="ls-set-storage-fill" class="ls-meter-fill"></div></div>
+          <p id="ls-set-storage-text" class="ls-muted-sm"></p>
+          <p id="ls-set-mode-text" class="ls-helper-text" data-i18n="settings.mode_browser"></p>
+        </div>
+
+        <button type="button" id="ls-set-open-guide" class="ls-btn ls-btn-secondary ls-btn-full" data-i18n="settings.open_guide">यह कैसे काम करता है? (5 स्थिति और नियम)</button>
+        <button type="button" id="ls-set-reset-btn" class="ls-btn ls-btn-danger-ghost ls-btn-full" data-i18n="settings.reset_btn">सारा लोकल डेटा साफ़ करें</button>
+      </div>
+    </div>
+
+    <!-- SHEET 2: ISOLATED GUIDE (5 Statuses incl. Gray Offline + Sample Preview ONLY inside Guide) -->
+    <div id="ls-sheet-guide" class="ls-sheet ls-sheet-tall" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 class="ls-sheet-title" data-i18n="guide.title">LiveSeal कैसे काम करता है?</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="guide" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="ls-guide-body" class="ls-sheet-body ls-stack-md">
+        <!-- Wide Amber Safety Banner (always visible at scrollTop = 0) -->
+        <div class="ls-banner ls-banner-amber">
+          <div class="ls-banner-content">
+            <strong data-i18n="guide.demo_warning">यह सिर्फ़ समझने के लिए है — असली सबूत नहीं।</strong>
+          </div>
+        </div>
+
+        <div class="ls-stack-sm">
+          <h3 class="ls-section-title" data-i18n="guide.five_status_heading">5 स्थिति और भरोसे के नियम</h3>
+          <div class="ls-guide-card" data-status="live">
+            <strong data-i18n="guide.card_live_title">हरा — असली लाइव</strong>
+            <p data-i18n="guide.card_live_desc"></p>
+          </div>
+          <div class="ls-guide-card" data-status="incomplete">
+            <strong data-i18n="guide.card_incomplete_title">पीला — अधूरा</strong>
+            <p data-i18n="guide.card_incomplete_desc"></p>
+          </div>
+          <div class="ls-guide-card" data-status="offline">
+            <strong data-i18n="guide.card_offline_title">ग्रे — बिना इंटरनेट</strong>
+            <p data-i18n="guide.card_offline_desc"></p>
+          </div>
+          <div class="ls-guide-card" data-status="changed">
+            <strong data-i18n="guide.card_changed_title">लाल — बदलाव मिला</strong>
+            <p data-i18n="guide.card_changed_desc"></p>
+          </div>
+          <div class="ls-guide-card" data-status="decided">
+            <strong data-i18n="guide.card_decided_title">नीला — फ़ैसला लॉक</strong>
+            <p data-i18n="guide.card_decided_desc"></p>
+          </div>
+        </div>
+
+        <!-- Isolated Sample Preview (strictly confined inside Guide, NEVER on real result cards) -->
+        <div class="ls-card ls-inset-card ls-stack-sm">
+          <div class="ls-meta-head">
+            <h3 class="ls-field-label" data-i18n="guide.sample_preview_heading">नमूना स्थिति झलक (केवल समझने हेतु)</h3>
+            <span class="ls-count-pill" data-i18n="guide.sample_badge">नमूना</span>
+          </div>
+          <div id="ls-guide-sample-tabs" class="ls-chip-wrap">
+            <button type="button" class="ls-chip is-selected" data-sample-status="live" data-i18n="status.tag.live">असली लाइव</button>
+            <button type="button" class="ls-chip" data-sample-status="incomplete" data-i18n="status.tag.incomplete">अधूरा</button>
+            <button type="button" class="ls-chip" data-sample-status="offline" data-i18n="status.tag.offline">बिना इंटरनेट</button>
+            <button type="button" class="ls-chip" data-sample-status="changed" data-i18n="status.tag.changed">बदलाव मिला</button>
+            <button type="button" class="ls-chip" data-sample-status="decided" data-i18n="status.tag.decided">फ़ैसला लॉक</button>
+          </div>
+          <div id="ls-guide-sample-card" class="ls-verdict-card" data-status="live">
+            <span id="ls-guide-sample-tag" class="ls-status-pill" data-status="live" data-i18n="status.tag.live">असली लाइव</span>
+            <strong id="ls-guide-sample-headline" class="ls-verdict-headline" data-i18n="status.headline.live"></strong>
+            <p id="ls-guide-sample-explain" class="ls-verdict-explain" data-i18n="status.explain.live"></p>
+          </div>
+        </div>
+
+        <!-- Honest Scope: Browser Build vs Stage 2 Server -->
+        <div class="ls-card ls-inset-card ls-stack-sm">
+          <h3 class="ls-section-title" data-i18n="guide.scope_heading">ब्राउज़र बनाम लाइव सर्वर (सच्ची सीमा)</h3>
+          <div>
+            <strong class="ls-label-sm" data-i18n="guide.scope_browser_title"></strong>
+            <p class="ls-muted-sm" data-i18n="guide.scope_browser_desc"></p>
+          </div>
+          <div>
+            <strong class="ls-label-sm" data-i18n="guide.scope_server_title"></strong>
+            <p class="ls-muted-sm" data-i18n="guide.scope_server_desc"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHEET 3: SHARE & PIN (Combined, with explicit Save / Change / Remove PIN buttons) -->
+    <div id="ls-sheet-share" class="ls-sheet" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 class="ls-sheet-title" data-i18n="share.title">शेयर और PIN लॉक</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="share" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <div class="ls-stack-xs">
+          <div class="ls-field-label" data-i18n="share.preview_heading">लिंक प्रीव्यू (सामने वाले को ऐसा दिखेगा)</div>
+          <div id="ls-share-preview-card" class="ls-share-preview">
+            <div id="ls-share-preview-thumb" class="ls-share-thumb"></div>
+            <div class="ls-share-preview-info">
+              <strong id="ls-share-preview-title"></strong>
+              <p id="ls-share-preview-sub" class="ls-muted-sm"></p>
+              <span id="ls-share-preview-code" class="ls-code-pill">LS----</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ls-btn-row">
+          <button type="button" id="ls-share-copy-link" class="ls-btn ls-btn-secondary" data-i18n="share.copy_link">लिंक कॉपी करें</button>
+          <button type="button" id="ls-share-copy-3line" class="ls-btn ls-btn-primary" data-i18n="share.copy_3line">3-लाइन मैसेज कॉपी करें</button>
+        </div>
+
+        <div class="ls-divider"></div>
+
+        <div class="ls-stack-sm">
+          <div class="ls-meta-head">
+            <span class="ls-field-label" data-i18n="pin.section_title">6-अंक PIN सुरक्षा</span>
+            <span id="ls-share-pin-badge" class="ls-pin-pill" hidden data-i18n="pin.enabled_badge">PIN लॉक चालू है</span>
+          </div>
+          <div class="ls-inline-input">
+            <input type="password" id="ls-share-pin-input" class="ls-input ls-input-mono" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" data-i18n-placeholder="pin.input_placeholder">
+            <button type="button" id="ls-share-pin-save" class="ls-btn ls-btn-primary ls-btn-sm" data-i18n="pin.save_btn">PIN सेव करें</button>
+          </div>
+          <p id="ls-share-pin-err" class="ls-field-error" hidden></p>
+          <button type="button" id="ls-share-pin-remove" class="ls-btn ls-btn-danger-ghost ls-btn-sm" hidden data-i18n="pin.remove_btn">PIN हटाएँ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHEET 4: REPORT & REAL SCANNABLE QR (Print / Save PDF ready) -->
+    <div id="ls-sheet-report" class="ls-sheet ls-sheet-tall" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head ls-no-print">
+        <h2 class="ls-sheet-title" data-i18n="report.title">रिपोर्ट और QR पर्ची</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="report" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="ls-report-printable" class="ls-sheet-body ls-stack-md">
+        <div class="ls-report-header">
+          <strong class="ls-brand-name" data-i18n="app.name">LiveSeal</strong>
+          <span id="ls-report-match-code" class="ls-code-pill">LS----</span>
+        </div>
+
+        <div class="ls-qr-wrap">
+          <canvas id="ls-qr-canvas" class="ls-qr-canvas" width="220" height="220"></canvas>
+          <p class="ls-muted-sm" data-i18n="report.qr_caption">असली वीडियो जाँचने के लिए दूसरे फ़ोन से QR स्कैन करें</p>
+        </div>
+
+        <dl id="ls-report-kv" class="ls-kv-list"></dl>
+
+        <div class="ls-banner ls-banner-amber">
+          <div class="ls-banner-content">
+            <strong data-i18n="report.paper_warning"></strong>
+            <p data-i18n="report.preview_url_note"></p>
+          </div>
+        </div>
+
+        <button type="button" id="ls-report-print-btn" class="ls-btn ls-btn-primary ls-btn-full ls-no-print" data-i18n="report.print_btn">प्रिंट / PDF सेव करें</button>
+      </div>
+    </div>
+
+    <!-- SHEET 5: ZOOM CHECK & SYNCED MINI-MAP -->
+    <div id="ls-sheet-zoom" class="ls-sheet ls-sheet-tall" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 class="ls-sheet-title" data-i18n="zoom.title">ज़ूम जाँच</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="zoom" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <div id="ls-zoom-stage" class="ls-zoom-stage">
+          <img id="ls-zoom-img" class="ls-zoom-img" alt="" draggable="false">
+          <div id="ls-zoom-minimap" class="ls-zoom-minimap" aria-hidden="true">
+            <img id="ls-zoom-minimap-img" alt="" draggable="false">
+            <div id="ls-zoom-minimap-box" class="ls-zoom-minimap-box"></div>
+            <span class="ls-zoom-minimap-label" data-i18n="zoom.full_view_label">पूरा फ्रेम</span>
+          </div>
+        </div>
+
+        <div class="ls-zoom-controls">
+          <span class="ls-muted-sm" data-i18n="zoom.drag_hint">खिसकाने के लिए उंगली से ड्रैग करें</span>
+          <strong id="ls-zoom-level-text" class="ls-time-mono">1.0x</strong>
+        </div>
+        <input type="range" id="ls-zoom-slider" class="ls-range" min="1" max="3" step="0.1" value="1" data-i18n-aria="aria.zoom_slider">
+
+        <div id="ls-zoom-stamp-warn" class="ls-banner ls-banner-amber">
+          <div class="ls-banner-content"><p id="ls-zoom-stamp-text"></p></div>
+        </div>
+
+        <button type="button" id="ls-zoom-save-btn" class="ls-btn ls-btn-primary ls-btn-full" data-i18n="zoom.save_snapshot">कटी फ़ोटो सेव करें (PNG)</button>
+      </div>
+    </div>
+
+    <!-- SHEET 6: BEFORE & AFTER COMPARE SLIDER (Zero text slicing!) -->
+    <div id="ls-sheet-compare" class="ls-sheet ls-sheet-tall" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 class="ls-sheet-title" data-i18n="compare.title">पहले और बाद की तुलना</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="compare" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <div class="ls-compare-selects">
+          <div class="ls-field-group">
+            <label for="ls-compare-sel-a" class="ls-field-label" data-i18n="compare.select_a">पहला सबूत चुनें</label>
+            <select id="ls-compare-sel-a" class="ls-select"></select>
+          </div>
+          <div class="ls-field-group">
+            <label for="ls-compare-sel-b" class="ls-field-label" data-i18n="compare.select_b">दूसरा सबूत चुनें</label>
+            <select id="ls-compare-sel-b" class="ls-select"></select>
+          </div>
+        </div>
+
+        <!-- Dedicated label bar ABOVE image frame so divider line NEVER slices 'Pehle' -->
+        <div class="ls-compare-header-bar">
+          <span class="ls-compare-tag ls-compare-tag-a" data-i18n="compare.before">पहले</span>
+          <span class="ls-compare-tag ls-compare-tag-b" data-i18n="compare.after">बाद में</span>
+        </div>
+
+        <div id="ls-compare-stage" class="ls-compare-stage">
+          <img id="ls-compare-img-b" class="ls-compare-img" alt="" draggable="false">
+          <div id="ls-compare-clip-a" class="ls-compare-clip-a">
+            <img id="ls-compare-img-a" class="ls-compare-img" alt="" draggable="false">
+          </div>
+          <div id="ls-compare-divider" class="ls-compare-divider" aria-hidden="true">
+            <span class="ls-compare-knob"></span>
+          </div>
+        </div>
+
+        <input type="range" id="ls-compare-range" class="ls-range" min="0" max="100" value="50" data-i18n-aria="aria.compare_slider">
+
+        <div id="ls-compare-issue-warn" class="ls-banner ls-banner-red" hidden>
+          <div class="ls-banner-content"><p data-i18n="compare.issue_warning"></p></div>
+        </div>
+        <p class="ls-helper-text" data-i18n="compare.light_disclaimer"></p>
+        <p class="ls-helper-text" data-i18n="compare.locked_excluded"></p>
+      </div>
+    </div>
+
+    <!-- SHEET 7: 6-DIGIT PIN GATE (5-try / 15-min lockout, zero hardcoded demo PIN) -->
+    <div id="ls-sheet-pin-gate" class="ls-sheet" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 id="ls-pin-gate-title" class="ls-sheet-title" data-i18n="pin.gate_title_proof">यह वीडियो PIN से लॉक है</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="pin-gate" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <p class="ls-muted-sm" data-i18n="pin.gate_subtitle"></p>
+        <div id="ls-pin-slots" class="ls-pin-slots" aria-hidden="true">
+          <span class="ls-pin-slot"></span>
+          <span class="ls-pin-slot"></span>
+          <span class="ls-pin-slot"></span>
+          <span class="ls-pin-slot"></span>
+          <span class="ls-pin-slot"></span>
+          <span class="ls-pin-slot"></span>
+        </div>
+        <p id="ls-pin-gate-msg" class="ls-field-error ls-text-center" hidden></p>
+        <div id="ls-pin-keypad" class="ls-pin-keypad" data-i18n-aria="aria.pin_keypad">
+          <button type="button" class="ls-key-btn" data-key="1">1</button>
+          <button type="button" class="ls-key-btn" data-key="2">2</button>
+          <button type="button" class="ls-key-btn" data-key="3">3</button>
+          <button type="button" class="ls-key-btn" data-key="4">4</button>
+          <button type="button" class="ls-key-btn" data-key="5">5</button>
+          <button type="button" class="ls-key-btn" data-key="6">6</button>
+          <button type="button" class="ls-key-btn" data-key="7">7</button>
+          <button type="button" class="ls-key-btn" data-key="8">8</button>
+          <button type="button" class="ls-key-btn" data-key="9">9</button>
+          <button type="button" class="ls-key-btn ls-key-alt" data-key="clear" data-i18n="action.clear">साफ़ करें</button>
+          <button type="button" class="ls-key-btn" data-key="0">0</button>
+          <button type="button" class="ls-key-btn ls-key-alt" data-key="back" aria-label="Backspace">&#9003;</button>
+        </div>
+        <button type="button" id="ls-pin-unlock-btn" class="ls-btn ls-btn-primary ls-btn-full" data-i18n="pin.unlock_btn">खोलें</button>
+      </div>
+    </div>
+
+    <!-- SHEET 8: FOLDER PICKER MODAL -->
+    <div id="ls-sheet-folder-picker" class="ls-sheet" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 class="ls-sheet-title" data-i18n="folder.pick_modal_title">केस फ़ोल्डर में जोड़ें</h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="folder-picker" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <div id="ls-folder-picker-list" class="ls-list-stack"></div>
+        <div id="ls-folder-picker-empty" class="ls-empty-card" hidden data-i18n="folder.empty_list">अभी कोई केस फ़ोल्डर नहीं है।</div>
+      </div>
+    </div>
+
+    <!-- SHEET 9: UNIVERSAL CONFIRM / ALERT / RENAME DIALOG -->
+    <div id="ls-sheet-dialog" class="ls-sheet ls-sheet-compact" role="dialog" aria-modal="true" hidden>
+      <div class="ls-sheet-head">
+        <h2 id="ls-dialog-title" class="ls-sheet-title"></h2>
+        <button type="button" class="ls-icon-btn ls-sheet-close" data-close-sheet="dialog" data-i18n-aria="aria.close_modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="ls-sheet-body ls-stack-md">
+        <p id="ls-dialog-message" class="ls-dialog-msg"></p>
+        <input type="text" id="ls-dialog-input" class="ls-input" maxlength="60" autocomplete="off" hidden>
+        <div class="ls-btn-row">
+          <button type="button" id="ls-dialog-cancel" class="ls-btn ls-btn-secondary" data-i18n="action.cancel">रद्द करें</button>
+          <button type="button" id="ls-dialog-confirm" class="ls-btn ls-btn-primary" data-i18n="action.confirm">पक्का करें</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered Modular Scripts (Chunks 1..13, zero external CDNs, works on GitHub Pages & Acode) -->
+  <script src="js/store.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/crypto-qr.js"></script>
+  <script src="js/ui-shell.js"></script>
+  <script src="js/home-view.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/result-view.js"></script>
+  <script src="js/share-qr.js"></script>
+  <script src="js/tools.js"></script>
+  <script src="js/request-folder.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Safe Early-Stage Boot Guard: cleanly renders UI if opened before Chunk 6/13 are added -->
+  <script>
+    (function () {
+      'use strict';
+      function bootFallback() {
+        if (window.LiveSealApp && typeof window.LiveSealApp.init === 'function') return;
+        if (window.LiveSealStore && typeof window.LiveSealStore.init === 'function') {
+          window.LiveSealStore.init();
+          var st = window.LiveSealStore.settings.getSettings();
+          if (st && st.theme) {
+            document.documentElement.setAttribute('data-theme', st.theme);
+          }
+        }
+        if (window.LiveSealI18n && typeof window.LiveSealI18n.init === 'function') {
+          window.LiveSealI18n.init();
+          window.LiveSealI18n.applyDOM(document);
+        }
+        var splash = document.getElementById('ls-splash');
+        if (splash) {
+          splash.classList.add('is-hidden');
+          splash.setAttribute('aria-hidden', 'true');
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(bootFallback, 180); });
+      } else {
+        setTimeout(bootFallback, 180);
+      }
+    })();
+  </script>
+</body>
+</html>
